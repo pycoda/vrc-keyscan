@@ -193,7 +193,7 @@ fn main() -> Result<()> {
 
     println!();
     println!("{}", "╔══════════════════════════════════════════╗".bright_green());
-    println!("{}", "║          FOUND MATCHING KEY!              ║".bright_green().bold());
+    println!("{}", "║          FOUND MATCHING KEY!             ║".bright_green().bold());
     println!("{}", "╚══════════════════════════════════════════╝".bright_green());
     println!("{} {}", "Base64 key:".bold(), matching.candidate.value.bright_green().bold());
     println!("{} {}", "Matched file:".dimmed(), matching.matched_file.display());
