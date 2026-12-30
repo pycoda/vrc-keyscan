@@ -4,10 +4,16 @@
 [![Language: Rust](https://img.shields.io/badge/language-Rust-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Runtime: Steam + Proton](https://img.shields.io/badge/runtime-Steam%20%2B%20Proton-1B2838?logo=steam&logoColor=white)](https://github.com/ValveSoftware/Proton)
 
-A terminal-only Linux helper for detecting newly created VRChat cache bundles, scanning the current user's running Proton `VRChat.exe` process for `encryptionKey` candidates, validating candidates cryptographically, and decrypting the detected cache files.
+**A Linux VRChat avatar cache decryption tool.**
+
+`vrc-keyscan` detects newly downloaded VRChat avatar assets, scans the running game's memory for encryption key candidates, validates those candidates using AES-256-GCM authentication, and decrypts the corresponding Unity AssetBundles.
+
+The resulting bundles can be opened in external Unity asset extraction tools, allowing you to inspect and recover avatar assets from your own VRChat session.
+
+Built with Rust for Linux users running VRChat through Steam + Proton.
 
 > [!IMPORTANT]
-> `vrc-keyscan` is intended for inspecting cache data from your **own VRChat session**. It reads the running game's process memory, but does not inject code, modify VRChat, or bypass operating-system security restrictions.
+> This tool is intended for recovering and inspecting avatar assets that your own VRChat account is authorised to load. It does not grant access to arbitrary avatars, private uploads, or bundles that your account cannot download.
 
 ## Contents
 
@@ -28,14 +34,47 @@ A terminal-only Linux helper for detecting newly created VRChat cache bundles, s
 
 ## Features
 
-- Automatically discovers a Steam installation, VRChat's Proton prefix, and the relevant cache directory.
-- Detects newly created or modified `__data` cache files.
-- Scans readable memory in the current user's running `VRChat.exe` process for `encryptionKey` markers.
-- Searches UTF-8/ASCII, UTF-16LE, UTF-16BE, UTF-32LE, and UTF-32BE encodings.
-- Filters Base64 candidates by the expected 32-byte AES-256 key length.
-- Uses AES-GCM authentication to validate candidate keys against detected encrypted cache data.
-- Decrypts matching files while preserving their relative cache directory structure.
-- Writes sensitive scan reports with owner-only permissions.
+- **Avatar cache detection** — automatically detects newly created or modified VRChat `__data` cache files when loading avatars.
+- **Encryption key discovery** — scans readable memory belonging to the running `VRChat.exe` process for `encryptionKey` markers and associated candidates.
+- **Multiple encoding support** — searches UTF-8/ASCII, UTF-16LE, UTF-16BE, UTF-32LE, and UTF-32BE representations.
+- **AES-256 key validation** — filters Base64 candidates by their decoded 32-byte length.
+- **Cryptographic verification** — uses AES-GCM authentication to distinguish valid keys from false positives.
+- **Automatic decryption** — decrypts matching cache files without requiring you to manually supply encryption keys.
+- **Preserved cache structure** — maintains relative directory paths when writing decrypted bundles.
+- **Secure scan reports** — writes sensitive diagnostic reports with owner-only permissions.
+- **No game injection** — does not inject DLLs, patch VRChat, or modify its executable.
+
+## What can I do with this?
+
+VRChat stores downloaded avatar assets in its local cache. However, newer Unity 6 asset bundles are encrypted, meaning that simply copying a cached `__data` file is not enough to open it in a Unity asset extraction tool.
+
+`vrc-keyscan` automates the key discovery, validation, and decryption steps needed to turn those cached files into usable Unity AssetBundles.
+
+### Typical workflow
+
+1. Launch VRChat and load an avatar.
+2. Let VRChat finish downloading and loading its assets.
+3. Run `vrc-keyscan` and scan the game's memory.
+4. Let the program identify and validate matching encryption keys.
+5. Decrypt the detected cache bundles.
+6. Open the resulting files in an external asset extraction tool, such as [AssetRipper](https://github.com/AssetRipper/AssetRipper).
+
+### What you get
+
+The output consists of decrypted Unity AssetBundle files, not ready-made `.fbx`, `.blend`, or `.unitypackage` projects.
+
+You will need an external tool to inspect the bundles and extract their contents.
+
+Depending on the avatar and its assets, you may be able to recover:
+
+- 3D meshes and models.
+- Textures and materials.
+- Avatar prefabs and related Unity assets.
+- Other resources included in the downloaded bundle.
+
+**Important:** Decryption does not guarantee that every asset can be reconstructed perfectly. Unity versions, compiled shaders, missing dependencies, and asset compatibility can all affect the final result.
+
+This is an asset recovery workflow, not a way to retrieve the creator's original Unity project.
 
 ## Requirements
 
@@ -264,16 +303,26 @@ An authentication failure can indicate:
 
 A failed authentication check must **not** be treated as a successful decryption.
 
-### Decrypted file does not open in AssetRipper
+### Decrypted avatar does not appear correctly in AssetRipper
 
-A successful GCM authentication means the encrypted data was authenticated and decrypted. It does **not** guarantee that the reconstructed UnityFS bundle is valid or supported by every asset extraction tool.
+Successfully decrypting a bundle does not guarantee that its contents will be reconstructed perfectly.
+
+Possible issues include:
+
+- **Unsupported Unity version:** Your AssetRipper version may not support the Unity version used to build the avatar.
+- **Missing dependencies:** Some assets may reference resources that were not included in the decrypted bundle.
+- **Compiled shaders:** Shader source code and original shader projects may not be recoverable.
+- **Missing textures or materials:** Some resources may be stored in separate bundles.
+- **Incomplete cache:** VRChat may not have finished downloading every asset when the scan was performed.
 
 Check that:
 
-- The output file has the expected size.
-- The decrypted file begins with the `UnityFS` signature.
-- The file was not truncated.
-- Your AssetRipper version supports the Unity version used by the bundle.
+1. The decrypted file begins with the `UnityFS` signature.
+2. The output file is not truncated.
+3. Your extraction tool supports the relevant Unity version.
+4. All relevant cache bundles have been decrypted.
+
+A successful AES-GCM authentication confirms that the encrypted data was authenticated and decrypted correctly. It does not guarantee a complete or editable avatar project.
 
 ## Reports and sensitive data
 
@@ -292,21 +341,29 @@ Delete reports when you no longer need them.
 
 ## Safety and limitations
 
+`vrc-keyscan` is designed to help recover and inspect avatar assets downloaded by your own VRChat client. There are some important limitations to understand before using it.
+
 | Behaviour | Details |
 | --- | --- |
+| Avatar access | Only works with avatar assets your authenticated VRChat session is authorised to download and load. |
+| Avatar loading | The target avatar must be loaded in VRChat so its encryption key becomes available in client memory. |
+| Encryption keys | Keys are recovered from the running VRChat process and validated against encrypted cache data. |
+| Multiple bundles | Different cache files may require different encryption keys. A successful decryption does not guarantee that every file from an avatar has been decrypted. |
+| Asset extraction | Decrypts Unity AssetBundles; extracting meshes, textures, materials, and other assets requires a separate tool such as AssetRipper. |
+| Original projects | Does not reconstruct the creator's original Unity project, Blender files, or editable source assets. |
+| Asset compatibility | Some assets may not be fully recoverable due to Unity version differences, missing dependencies, or unsupported asset formats. |
+| Shader compatibility | Compiled shaders and other platform-specific resources may not be recoverable in their original editable form. |
 | Process access | Reads the current user's running VRChat process. |
-| VRChat modification | Does not modify VRChat or its cache files. |
-| Cache deletion | Does not delete cache files. |
-| Code injection | Does not inject code into VRChat. |
+| VRChat modification | Does not modify VRChat, inject code, or alter the game's executable. |
+| Cache deletion | Does not automatically delete or modify your original cache files. |
 | Security restrictions | Does not bypass anti-cheat or operating-system security restrictions. |
-| System configuration | Does not change Linux security settings or ptrace permissions. |
-| Memory scanning | Best-effort; unreadable or changing memory regions may cause candidates to be missed. |
-| Candidate validation | A candidate decoding to 32 bytes is not necessarily a valid encryption key. |
+| Memory scanning | Best-effort; unreadable or changing memory regions may cause encryption key candidates to be missed. |
 | Cryptographic validation | AES-GCM authentication verifies whether a candidate key matches the encrypted data being tested. |
-| Multiple cache files | A key validated against one cache file is not guaranteed to work with other cache files. |
-| Asset compatibility | Successful decryption does not guarantee compatibility with every asset extraction tool. |
 
-This tool is intended for inspecting cache data from your own VRChat session.
+> [!IMPORTANT]
+> Decrypting an avatar's cached assets does not grant ownership or redistribution rights. Respect the original creator's permissions and applicable VRChat terms when inspecting, modifying, or sharing recovered assets.
+ 
+This tool is intended for recovering and inspecting avatar assets from your own VRChat session.
 
 ## Build from source
 
@@ -377,6 +434,25 @@ The UnityFS block-info reconstruction retains the heuristic from the separately 
 Output files are created exclusively: existing files are never overwritten. Choose an output directory outside `Cache-WindowsPlayer`.
 
 </details>
+
+### Why does VRChat encrypt avatar bundles?
+
+Newer VRChat avatar bundles use Unity's AES-based AssetBundle encryption.
+
+Unlike older, unencrypted UnityFS bundles, these files require a 256-bit (32-byte) encryption key before their contents can be accessed.
+
+The key is provided by VRChat's servers to an authenticated client when it downloads a specific avatar file. It is not permanently stored alongside the cached bundle.
+
+When VRChat loads the avatar, the client temporarily holds the key in memory while processing the encrypted bundle.
+
+`vrc-keyscan` takes advantage of this by scanning the running Proton `VRChat.exe` process for potential encryption key values, then validating candidates against the encrypted cache data.
+
+For more background, see Kirin's research:
+
+- [No, you can't decrypt Unity 6 VRChat avatar bundles](https://thekirin.net/blog/vrchat-static-analysis/)
+
+> [!NOTE]
+> This is not an offline decryption method. You must be logged into VRChat and have successfully loaded the specific avatar. Possessing an encrypted cache file alone is insufficient to recover its key.
 
 ## References
 
