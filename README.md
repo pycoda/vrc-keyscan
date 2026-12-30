@@ -6,6 +6,8 @@
 
 **A Linux VRChat avatar cache decryption tool.**
 
+<img width="495" height="351" alt="demo" src="https://github.com/user-attachments/assets/449a14d9-20ac-4f92-8bcc-831098ec5de6" />
+
 `vrc-keyscan` detects newly downloaded VRChat avatar assets, scans the running game's memory for encryption key candidates, validates those candidates using AES-256-GCM authentication, and decrypts the corresponding Unity AssetBundles.
 
 The resulting bundles can be opened in external Unity asset extraction tools, allowing you to inspect and recover avatar assets from your own VRChat session.
