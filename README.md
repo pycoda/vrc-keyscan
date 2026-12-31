@@ -3,6 +3,7 @@
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-1793D1?logo=linux&logoColor=white)](https://www.kernel.org/)
 [![Language: Rust](https://img.shields.io/badge/language-Rust-000000?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![Runtime: Steam + Proton](https://img.shields.io/badge/runtime-Steam%20%2B%20Proton-1B2838?logo=steam&logoColor=white)](https://github.com/ValveSoftware/Proton)
+[![Crates.io](https://shields.io/crates/v/vrc-keyscan)](https://crates.io/crates/vrc-keyscan)
 
 **A Linux VRChat avatar cache decryption tool.**
 
@@ -22,7 +23,7 @@ Built with Rust for Linux users running VRChat through Steam + Proton.
 - [Features](#features)
 - [Requirements](#requirements)
 - [How do I use this?](#how-do-i-use-this)
-  - [1. Start the program](#1-start-the-program)
+  - [1. Install and start the program](#1-install-and-start-the-program)
   - [2. Prepare VRChat](#2-prepare-vrchat)
   - [3. Load your avatar](#3-load-your-avatar)
   - [4. Scan VRChat's memory](#4-scan-vrchats-memory)
@@ -94,25 +95,36 @@ This is an asset recovery workflow, not a way to retrieve the creator's original
 
 You do **not** need to manually find the VRChat process ID, locate the cache directory, or provide an encryption key yourself.
 
-### 1. Start the program
+### 1. Install and start the program
 
-Open a terminal in the project directory and run:
+Install from [crates.io](https://crates.io) (`crates.io/crates/vrc-keyscan`):
 
 ```bash
-./target/release/vrc-keyscan
+cargo install vrc-keyscan
 ```
+
+Or download a prebuilt binary from the [Releases](../../releases) page (see also [Build from source](#build-from-source)).
+
+Run the program:
+
+```bash
+vrc-keyscan
+```
+
+*(If using a downloaded binary or local build, run `./vrc-keyscan` or `./target/release/vrc-keyscan` instead.)*
 
 For additional diagnostic information, use:
 
 ```bash
-./target/release/vrc-keyscan --verbose
+vrc-keyscan --verbose
 ```
 
 If you prefer not to have coloured terminal output:
 
 ```bash
-./target/release/vrc-keyscan --no-color
+vrc-keyscan --no-color
 ```
+
 
 <details>
 <summary>When should I use verbose mode?</summary>
