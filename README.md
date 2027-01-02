@@ -103,7 +103,7 @@ Install from [crates.io](https://crates.io) (`crates.io/crates/vrc-keyscan`):
 cargo install vrc-keyscan
 ```
 
-Or download a prebuilt binary from the [Releases](../../releases) page (see also [Build from source](#build-from-source)).
+Or download a prebuilt binary from the [Releases](https://github.com/pycoda/vrc-keyscan/releases/latest) page (see also [Build from source](#build-from-source)).
 
 Run the program:
 
